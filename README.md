@@ -22,8 +22,8 @@ Wersja webowa (PWA): bez Maca, bez App Store. Dane zostają tylko na telefonie (
 
 ## Hosting
 
-Workflow `.github/workflows/pages.yml` publikuje repo na GitHub Pages przy każdym pushu na `main`.
-GitHub Pages z prywatnego repo wymaga planu GitHub Pro.
+GitHub Pages publikuje gałąź `main` (Deploy from a branch) pod adresem
+https://realjcap.github.io/FATFCK/ po każdym pushu.
 
 ## Zmiany
 
