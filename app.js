@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const KEY = 'fatfck.v1';
 
 /* ---------- Teksty ---------- */
@@ -143,51 +143,107 @@ function roast() {
 const $ = id => document.getElementById(id);
 const fmt = (n, d = 1) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(d).replace('.', ',');
 const kg = n => n == null ? '–' : n.toFixed(1).replace('.', ',');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-function toast(msg) {
+function toast(msg, cls = '') {
   const t = $('toast');
   t.textContent = msg;
-  t.classList.add('show');
+  t.className = 'toast show ' + cls;
   clearTimeout(toast.h);
-  toast.h = setTimeout(() => t.classList.remove('show'), 3200);
+  toast.h = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+/* Wibracje. iOS 18+ Safari: przełączenie <input switch> daje haptic.
+   Android: navigator.vibrate. Wzorce: light (1 stuk), success (2), error (3). */
+function haptic(kind = 'light') {
+  const n = { light: 1, success: 2, error: 3 }[kind] || 1;
+  if (navigator.vibrate) { navigator.vibrate(kind === 'error' ? [40, 60, 40, 60, 40] : kind === 'success' ? [20, 60, 20] : 15); return; }
+  const l = $('haptic');
+  for (let i = 0; i < n; i++) setTimeout(() => l.click(), i * 110);
+}
+
+function animate(el, cls) {
+  if (reduced || !el) return;
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+  el.addEventListener('animationend', () => el.classList.remove(cls), { once: true });
+}
+
+function sparks(fromEl, color) {
+  if (reduced) return;
+  const r = fromEl.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  for (let i = 0; i < 18; i++) {
+    const s = document.createElement('div'), a = (i / 18) * Math.PI * 2, dist = 90 + Math.random() * 60;
+    s.className = 'spark';
+    s.style.cssText = `left:${cx - 4}px;top:${cy - 4}px;background:${color};--dx:${Math.cos(a) * dist}px;--dy:${Math.sin(a) * dist}px`;
+    document.body.appendChild(s);
+    s.addEventListener('animationend', () => s.remove(), { once: true });
+  }
+}
+
+function countUp(el, to, dec = 1) {
+  const from = parseFloat((el.dataset.v || '').replace(',', '.'));
+  el.dataset.v = to;
+  if (reduced || isNaN(from) || from === to) { el.textContent = to.toFixed(dec).replace('.', ','); return; }
+  const t0 = performance.now(), dur = 700;
+  const step = t => {
+    const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+    el.textContent = (from + (to - from) * e).toFixed(dec).replace('.', ',');
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+const RING = 2 * Math.PI * 86;
+function bmiCat(b) {
+  return b < 18.5 ? 'niedowaga' : b < 25 ? 'norma' : b < 30 ? 'nadwaga' : b < 35 ? 'otyłość I' : b < 40 ? 'otyłość II' : 'otyłość III';
 }
 
 function renderToday() {
   const s = stats(), st = S.settings, r = roast();
+  $('today-date').textContent = new Date().toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
+
   const el = $('roast');
-  el.className = 'roast ' + r.cls;
+  el.className = 'roast card ' + r.cls;
   el.textContent = r.txt;
   if (r.sub) { const sm = document.createElement('small'); sm.textContent = r.sub; el.appendChild(sm); }
 
-  $('s-now').textContent = s.now != null ? kg(s.now) : '–';
+  const now = $('s-now');
+  if (s.now != null) countUp(now, s.now); else { now.textContent = '–'; delete now.dataset.v; }
   const lost = $('s-lost');
-  lost.textContent = s.lost != null ? fmt(-s.lost) : '–';
-  lost.className = 'val ' + (s.lost > 0 ? 'down' : s.lost < 0 ? 'up' : '');
+  lost.textContent = s.lost != null ? `${fmt(-s.lost)} kg od startu` : 'brak pomiarów';
+  lost.className = 'hero-sub ' + (s.lost > 0 ? 'down' : s.lost < 0 ? 'up' : '');
+  const pct = s.pct || 0;
+  $('goal-pct').textContent = st.startWeight && st.goalWeight ? `${Math.round(pct * 100)}% drogi do ${kg(st.goalWeight)} kg` : 'Ustaw cel w Ustawieniach';
+  $('ring-fill').style.strokeDashoffset = RING * (1 - Math.max(pct, 0.001));
+
   $('s-togo').textContent = s.togo != null ? kg(Math.max(0, s.togo)) : '–';
   const rate = $('s-rate');
   rate.textContent = s.rate != null ? fmt(s.rate, 2) : '–';
   rate.className = 'val ' + (s.rate < 0 ? 'down' : s.rate > 0 ? 'up' : '');
+  $('s-bmi').textContent = s.bmi ? s.bmi.toFixed(1).replace('.', ',') : '–';
+  $('s-bmi-cat').textContent = s.bmi ? bmiCat(s.bmi) : ' ';
 
   const k = S.kcal[today()], lim = st.kcalLimit || 0;
-  $('kcal-txt').textContent = k != null ? `${k} / ${lim || '?'} kcal` : `brak / ${lim || '?'} kcal`;
-  const kb = $('kcal-bar');
-  kb.style.width = (k && lim ? Math.min(100, (k / lim) * 100) : 0) + '%';
-  kb.classList.toggle('over', !!(k && lim && k > lim));
+  $('kcal-num').textContent = k != null ? k.toLocaleString('pl-PL') : '–';
+  $('kcal-of').textContent = lim ? `z ${lim.toLocaleString('pl-PL')} kcal` : 'kcal';
+  const left = $('kcal-left');
+  left.textContent = k != null && lim ? (k > lim ? `+${(k - lim).toLocaleString('pl-PL')} ponad` : `zostało ${(lim - k).toLocaleString('pl-PL')}`) : '';
+  left.className = 'kcal-left' + (k > lim ? ' over' : '');
+  const kb = $('kcal-bar'), ratio = k && lim ? k / lim : 0;
+  kb.style.width = Math.min(100, ratio * 100) + '%';
+  kb.className = ratio > 1 ? 'over' : ratio > 0.9 ? 'near' : '';
 
   $('w-last').textContent = s.last
-    ? `Ostatnio: ${kg(s.last.w)} kg (${s.daysSince === 0 ? 'dziś' : s.daysSince === 1 ? 'wczoraj' : s.daysSince + ' dni temu'})${s.bmi ? ` · BMI ${s.bmi.toFixed(1).replace('.', ',')}` : ''}`
+    ? `Ostatnio ${kg(s.last.w)} kg, ${s.daysSince === 0 ? 'dziś' : s.daysSince === 1 ? 'wczoraj' : s.daysSince + ' dni temu'}.`
     : 'Brak pomiarów.';
-
-  $('goal-bar').style.width = ((s.pct || 0) * 100) + '%';
-  $('goal-txt').textContent = st.startWeight && st.goalWeight
-    ? `${kg(st.startWeight)} → ${kg(st.goalWeight)} kg · ${Math.round((s.pct || 0) * 100)}% zrobione`
-    : 'Ustaw start i cel w Ustawieniach.';
 }
 
 let range = 30;
 function renderChart() {
   const svg = $('chart');
-  const W = 360, H = 220, P = { l: 30, r: 8, t: 10, b: 20 };
+  const W = 360, H = 220, P = { l: 30, r: 10, t: 12, b: 20 };
   let ws = S.weights;
   if (range) {
     const from = isoDate(new Date(Date.now() - range * 864e5));
@@ -207,26 +263,30 @@ function renderChart() {
   const X = d => P.l + (dayDiff(d0, d) / span) * (W - P.l - P.r);
   const Y = w => P.t + (1 - (w - lo) / (hi - lo)) * (H - P.t - P.b);
 
-  let g = '';
+  let g = `<defs><linearGradient id="area-g" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="var(--red)" stop-opacity=".22"/><stop offset="1" stop-color="var(--red)" stop-opacity="0"/></linearGradient></defs>`;
   for (let i = 0; i <= steps; i++) {
     const v = lo + (hi - lo) * i / steps, y = Y(v);
-    g += `<line x1="${P.l}" x2="${W - P.r}" y1="${y}" y2="${y}" stroke="#262626" stroke-width="1"/>`;
-    g += `<text x="${P.l - 4}" y="${y + 3}" text-anchor="end">${v.toFixed(0)}</text>`;
+    g += `<line class="grid" x1="${P.l}" x2="${W - P.r}" y1="${y}" y2="${y}"/>`;
+    g += `<text x="${P.l - 5}" y="${y + 3}" text-anchor="end">${v.toFixed(0)}</text>`;
   }
-  g += `<text x="${P.l}" y="${H - 4}">${d0.slice(5).split('-').reverse().join('.')}</text>`;
-  g += `<text x="${W - P.r}" y="${H - 4}" text-anchor="end">${ws[ws.length - 1].d.slice(5).split('-').reverse().join('.')}</text>`;
-  if (goal && goal >= lo && goal <= hi) {
-    g += `<line x1="${P.l}" x2="${W - P.r}" y1="${Y(goal)}" y2="${Y(goal)}" stroke="#2ee66b" stroke-width="1.5" stroke-dasharray="4 4"/>`;
-  }
+  const dlab = d => d.slice(5).split('-').reverse().join('.');
+  g += `<text x="${P.l}" y="${H - 4}">${dlab(d0)}</text>`;
+  g += `<text x="${W - P.r}" y="${H - 4}" text-anchor="end">${dlab(ws[ws.length - 1].d)}</text>`;
+  if (goal && goal >= lo && goal <= hi) g += `<line class="goal" x1="${P.l}" x2="${W - P.r}" y1="${Y(goal)}" y2="${Y(goal)}"/>`;
   // średnia krocząca 7 dni (po dacie, nie po liczbie pomiarów)
   const avg = ws.map(p => {
     const win = ws.filter(q => { const dd = dayDiff(q.d, p.d); return dd >= 0 && dd < 7; });
     return [p.d, win.reduce((a, q) => a + q.w, 0) / win.length];
   });
   const path = pts => pts.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('');
-  g += `<path d="${path(ws.map(p => [p.d, p.w]))}" fill="none" stroke="#f2f2f2" stroke-width="1.2" opacity=".55"/>`;
-  g += `<path d="${path(avg)}" fill="none" stroke="#ff2a2a" stroke-width="2.5" stroke-linejoin="round"/>`;
-  if (ws.length <= 60) g += ws.map(p => `<circle cx="${X(p.d)}" cy="${Y(p.w)}" r="2" fill="#f2f2f2"/>`).join('');
+  const avgPath = path(avg);
+  g += `<path class="area" d="${avgPath}L${X(avg[avg.length - 1][0]).toFixed(1)},${H - P.b}L${X(avg[0][0]).toFixed(1)},${H - P.b}Z"/>`;
+  g += `<path class="raw" d="${path(ws.map(p => [p.d, p.w]))}"/>`;
+  g += `<path class="avg draw" d="${avgPath}"/>`;
+  if (ws.length <= 60) g += ws.slice(0, -1).map(p => `<circle class="dot" cx="${X(p.d)}" cy="${Y(p.w)}" r="2.2"/>`).join('');
+  const L = ws[ws.length - 1];
+  g += `<circle class="last" cx="${X(L.d)}" cy="${Y(L.w)}" r="4.5"/>`;
   svg.innerHTML = g;
 }
 
@@ -238,13 +298,13 @@ function renderHist() {
     const p = ws[i], prev = ws[i - 1];
     const li = document.createElement('li');
     const d = prev ? p.w - prev.w : null;
-    const [y, m, dd] = p.d.split('-');
-    li.innerHTML = `<span class="d">${dd}.${m}.${y}</span><span class="w">${kg(p.w)} kg</span>` +
+    const label = new Date(p.d + 'T12:00').toLocaleDateString('pl-PL', { weekday: 'short', day: 'numeric', month: 'short', year: p.d.slice(0, 4) === today().slice(0, 4) ? undefined : 'numeric' });
+    li.innerHTML = `<span class="d">${label}</span><span class="w">${kg(p.w)} kg</span>` +
       `<span class="delta ${d > 0.05 ? 'up' : d < -0.05 ? 'down' : ''}">${d != null ? fmt(d) : ''}</span>` +
-      `<button aria-label="Usuń" data-d="${p.d}">×</button>`;
+      `<button class="del" aria-label="Usuń" data-d="${p.d}">×</button>`;
     ul.appendChild(li);
   }
-  if (!ws.length) ul.innerHTML = '<li class="hint">Pusto. Nawet tego nie umiesz?</li>';
+  if (!ws.length) ul.innerHTML = '<li class="empty">Pusto. Nawet tego nie umiesz?</li>';
 }
 
 function renderSettings() {
@@ -259,13 +319,13 @@ function renderSettings() {
 function renderShortcuts() {
   const base = location.origin + location.pathname.replace(/index\.html$/, '');
   const files = [
-    ['Rano 7:30 — ważenie', 'roasts/rano.txt'],
-    ['Południe 12:30 — obiad', 'roasts/poludnie.txt'],
-    ['Popołudnie 16:00 — ruch', 'roasts/ruch.txt'],
-    ['Wieczór 20:00 — koniec żarcia', 'roasts/wieczor.txt'],
-    ['Noc 22:30 — podjadanie', 'roasts/noc.txt'],
+    ['Rano 7:30 · ważenie', 'roasts/rano.txt'],
+    ['Południe 12:30 · obiad', 'roasts/poludnie.txt'],
+    ['Popołudnie 16:00 · ruch', 'roasts/ruch.txt'],
+    ['Wieczór 20:00 · koniec żarcia', 'roasts/wieczor.txt'],
+    ['Noc 22:30 · podjadanie', 'roasts/noc.txt'],
   ];
-  $('roast-urls').innerHTML = files.map(([n, f]) => `<li data-copy="${base}${f}"><b>${n}</b>${base}${f}</li>`).join('');
+  $('roast-urls').innerHTML = files.map(([n, f]) => `<li data-copy="${base}${f}"><b>${n}</b><code>${base}${f}</code></li>`).join('');
 }
 
 function render() {
@@ -315,12 +375,15 @@ function parseClip(txt) {
 
 $('paste').addEventListener('click', async () => {
   let txt;
-  try { txt = await navigator.clipboard.readText(); } catch (e) { return toast('Brak dostępu do schowka.'); }
-  if (!/FATFCK/i.test(txt || '')) return toast('W schowku nie ma danych. Odpal skrót „FATFCK Sync”.');
+  try { txt = await navigator.clipboard.readText(); } catch (e) { haptic('error'); return toast('Brak dostępu do schowka.', 'bad'); }
+  if (!/FATFCK/i.test(txt || '')) { haptic('error'); return toast('Schowek pusty. Odpal skrót „FATFCK Sync”.', 'bad'); }
   const p = parseClip(txt);
   const msgs = importData(k => p[k]);
   render();
-  toast(msgs.length ? 'Zsynchronizowane: ' + msgs.join(' · ') : 'Puste dane. Yazio nie zapisuje do Zdrowia?');
+  haptic(msgs.length ? 'success' : 'error');
+  toast(msgs.length ? 'Zsynchronizowane: ' + msgs.join(' · ') : 'Puste dane. Yazio nie zapisuje do Zdrowia?', msgs.length ? 'good' : 'bad');
+  const lim = S.settings.kcalLimit, k = S.kcal[today()];
+  if (lim && k > lim) animate($('roast'), 'shake');
 });
 
 /* ---------- Zdarzenia ---------- */
@@ -328,34 +391,52 @@ document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click
   document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + b.dataset.t));
   window.scrollTo(0, 0);
+  haptic('light');
+  if (b.dataset.t === 'waga') renderChart();
 }));
 
 $('w-save').addEventListener('click', () => {
   const w = num($('w-in').value);
-  if (!(w >= 30 && w <= 400)) return toast('To nie jest waga. Wpisz liczbę.');
+  if (!(w >= 30 && w <= 400)) { haptic('error'); animate($('w-in').closest('.card'), 'shake'); return toast('To nie jest waga. Wpisz liczbę.', 'bad'); }
   const prev = S.weights.filter(x => x.d < today()).pop();
   setWeight(today(), w);
   $('w-in').value = '';
   $('w-in').blur();
   render();
-  if (prev) toast(w > prev.w ? `${fmt(w - prev.w)} kg. Wstyd.` : w < prev.w ? `${fmt(w - prev.w)} kg. Dobrze.` : 'Bez zmian. Słabo.');
-  else toast('Zapisane.');
+  window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+  const hero = $('hero');
+  if (prev && w > prev.w + 0.05) {
+    haptic('error');
+    animate(hero, 'shake'); animate(hero, 'flash-bad'); animate($('roast'), 'shake');
+    toast(`${fmt(w - prev.w)} kg. Wstyd.`, 'bad');
+  } else if (prev && w < prev.w - 0.05) {
+    haptic('success');
+    animate(hero, 'pop');
+    setTimeout(() => sparks($('ring-fill'), getComputedStyle(document.documentElement).getPropertyValue('--green')), 250);
+    toast(`${fmt(w - prev.w)} kg. Dobrze.`, 'good');
+  } else {
+    haptic('light');
+    toast(prev ? 'Bez zmian. Słabo.' : 'Zapisane.');
+  }
 });
 
 $('kcal-save').addEventListener('click', () => {
   const k = num($('kcal-in').value);
-  if (!(k >= 0 && k < 20000)) return toast('Wpisz liczbę kalorii.');
+  if (!(k >= 0 && k < 20000)) { haptic('error'); return toast('Wpisz liczbę kalorii.', 'bad'); }
   S.kcal[today()] = Math.round(k);
   save();
   $('kcal-in').value = '';
   $('kcal-in').blur();
   render();
+  const lim = S.settings.kcalLimit;
+  if (lim && k > lim) { haptic('error'); animate($('roast'), 'shake'); } else haptic('light');
 });
 
 $('range').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
   range = +b.dataset.r;
+  haptic('light');
   $('range').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
   renderChart();
 });
@@ -376,7 +457,8 @@ $('set-save').addEventListener('click', () => {
   S.settings.kcalLimit = v('set-kcal');
   save();
   render();
-  toast('Zapisane. Teraz do roboty.');
+  haptic('success');
+  toast('Zapisane. Teraz do roboty.', 'good');
 });
 
 $('exp').addEventListener('click', async () => {
@@ -423,7 +505,7 @@ document.addEventListener('click', async e => {
   const el = e.target.closest('[data-copy], code.copy');
   if (!el) return;
   const txt = el.dataset.copy || el.textContent;
-  try { await navigator.clipboard.writeText(txt); toast('Skopiowane.'); } catch (err) { toast('Nie da się skopiować, zaznacz ręcznie.'); }
+  try { await navigator.clipboard.writeText(txt); haptic('light'); toast('Skopiowane.'); } catch (err) { toast('Nie da się skopiować, zaznacz ręcznie.'); }
 });
 
 document.addEventListener('visibilitychange', () => { if (!document.hidden) renderToday(); });

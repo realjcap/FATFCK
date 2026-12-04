@@ -1,5 +1,5 @@
 // Podbij wersję przy każdej zmianie plików aplikacji.
-const CACHE = 'fatfck-1.0.0';
+const CACHE = 'fatfck-1.1.0';
 const SHELL = [
   './',
   'index.html',

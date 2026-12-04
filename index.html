@@ -5,9 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="FATFCK">
-  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
   <title>FATFCK</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -15,65 +17,94 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="top">
-    <h1>FAT<span>FCK</span></h1>
-  </header>
-
   <main>
     <!-- DZIŚ -->
     <section id="tab-dzis" class="tab active">
-      <div id="roast" class="roast"></div>
+      <header class="large-title">
+        <div class="eyebrow" id="today-date"></div>
+        <h1>Dziś</h1>
+      </header>
 
-      <div class="grid">
-        <div class="card stat"><div class="lbl">Teraz</div><div class="val" id="s-now">–</div></div>
-        <div class="card stat"><div class="lbl">Od startu</div><div class="val" id="s-lost">–</div></div>
-        <div class="card stat"><div class="lbl">Do celu</div><div class="val" id="s-togo">–</div></div>
-        <div class="card stat"><div class="lbl">Tempo / tydz.</div><div class="val" id="s-rate">–</div></div>
+      <div id="roast" class="roast card"></div>
+
+      <div class="card hero" id="hero">
+        <svg class="ring" viewBox="0 0 200 200" aria-hidden="true">
+          <defs>
+            <linearGradient id="ring-g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="var(--ring-a)"/>
+              <stop offset="1" stop-color="var(--ring-b)"/>
+            </linearGradient>
+          </defs>
+          <circle class="ring-track" cx="100" cy="100" r="86"/>
+          <circle class="ring-fill" id="ring-fill" cx="100" cy="100" r="86" stroke="url(#ring-g)"/>
+        </svg>
+        <div class="hero-mid">
+          <div class="hero-w"><span id="s-now">–</span><small>kg</small></div>
+          <div class="hero-sub" id="s-lost">brak pomiarów</div>
+          <div class="hero-pct" id="goal-pct"></div>
+        </div>
       </div>
 
+      <div class="stats">
+        <div class="card stat"><div class="lbl">Do celu</div><div class="val" id="s-togo">–</div><div class="unit">kg</div></div>
+        <div class="card stat"><div class="lbl">Tempo</div><div class="val" id="s-rate">–</div><div class="unit">kg / tydz.</div></div>
+        <div class="card stat"><div class="lbl">BMI</div><div class="val" id="s-bmi">–</div><div class="unit" id="s-bmi-cat">&nbsp;</div></div>
+      </div>
+
+      <h2 class="section">Ważenie</h2>
+      <div class="card group">
+        <div class="field">
+          <input id="w-in" type="number" inputmode="decimal" step="0.1" placeholder="Dzisiejsza waga">
+          <span class="suffix">kg</span>
+          <button id="w-save" class="pill">Zapisz</button>
+        </div>
+      </div>
+      <p class="footnote" id="w-last"></p>
+
+      <h2 class="section">Kalorie</h2>
       <div class="card">
-        <div class="row between"><span class="lbl">Kalorie dziś (Yazio)</span><span id="kcal-txt" class="mono">–</span></div>
+        <div class="kcal-head">
+          <div><span class="kcal-num" id="kcal-num">–</span> <span class="kcal-of" id="kcal-of"></span></div>
+          <div class="kcal-left" id="kcal-left"></div>
+        </div>
         <div class="bar"><div id="kcal-bar"></div></div>
-        <button id="paste" class="primary wide">WKLEJ Z YAZIO</button>
-        <div class="row gap">
-          <input id="kcal-in" type="number" inputmode="numeric" placeholder="kcal ręcznie">
-          <button id="kcal-save">Zapisz</button>
-        </div>
+        <button id="paste" class="tinted wide">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1Zm-3 2h0v0a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          Wklej z Yazio
+        </button>
       </div>
-
-      <div class="card">
-        <div class="lbl">Ważenie</div>
-        <div class="row gap">
-          <input id="w-in" type="number" inputmode="decimal" step="0.1" placeholder="kg">
-          <button id="w-save" class="primary">WAŻĘ SIĘ</button>
+      <div class="card group">
+        <div class="field">
+          <input id="kcal-in" type="number" inputmode="numeric" placeholder="Wpisz ręcznie">
+          <span class="suffix">kcal</span>
+          <button id="kcal-save" class="pill gray">Zapisz</button>
         </div>
-        <div class="hint" id="w-last"></div>
-      </div>
-
-      <div class="card">
-        <div class="lbl">Postęp</div>
-        <div class="progress"><div id="goal-bar"></div></div>
-        <div class="hint" id="goal-txt"></div>
       </div>
     </section>
 
     <!-- WAGA -->
     <section id="tab-waga" class="tab">
+      <header class="large-title"><h1>Waga</h1></header>
       <div class="seg" id="range">
         <button data-r="30" class="on">30 dni</button>
         <button data-r="90">90 dni</button>
         <button data-r="0">Wszystko</button>
       </div>
-      <div class="card chart-card"><svg id="chart" viewBox="0 0 360 220" preserveAspectRatio="none"></svg></div>
-      <div class="legend"><span class="k-w">waga</span><span class="k-a">średnia 7 dni</span><span class="k-g">cel</span></div>
-      <ul id="hist" class="hist"></ul>
+      <div class="card chart-card">
+        <svg id="chart" viewBox="0 0 360 220" preserveAspectRatio="none"></svg>
+        <div class="legend"><span class="k-w">Waga</span><span class="k-a">Średnia 7 dni</span><span class="k-g">Cel</span></div>
+      </div>
+      <h2 class="section">Historia</h2>
+      <ul id="hist" class="card group list"></ul>
     </section>
 
     <!-- SKRÓTY -->
     <section id="tab-skroty" class="tab">
+      <header class="large-title"><h1>Skróty</h1></header>
+
+      <h2 class="section">Yazio → FATFCK</h2>
       <div class="card prose">
-        <h2>Yazio → FATFCK</h2>
-        <p>Yazio nie ma publicznego API. Dane idą tak: <b>Yazio → Zdrowie (Apple Health) → Skrót → FATFCK</b>.</p>
+        <p>Yazio nie ma publicznego API. Dane idą tak: <b>Yazio → Zdrowie → Skrót → FATFCK</b>.</p>
         <ol>
           <li>Yazio → Profil → Ustawienia → Integracje → <b>Zdrowie</b>: włącz zapis kalorii i wagi.</li>
           <li>Skróty → nowy skrót <b>„FATFCK Sync”</b>:
@@ -87,14 +118,13 @@
             </ul>
           </li>
           <li>Automatyzacja → <b>Aplikacja</b> → Yazio → <b>Jest zamknięta</b> → <b>Uruchom natychmiast</b> → uruchom skrót „FATFCK Sync”.</li>
-          <li>W FATFCK na ekranie Dziś stuknij <b>WKLEJ Z YAZIO</b>, potem <b>Wklej</b> w dymku iOS.</li>
+          <li>W FATFCK na ekranie Dziś stuknij <b>Wklej z Yazio</b>, potem <b>Wklej</b> w dymku iOS.</li>
         </ol>
-        <p class="hint">Dlaczego schowek: iOS otwiera linki ze Skrótów w Safari, a aplikacja z ekranu głównego ma osobne dane. Jeśli wagi nie ma w Zdrowiu, pole zostanie puste i FATFCK je zignoruje.</p>
       </div>
+      <p class="footnote">iOS otwiera linki ze Skrótów w Safari, a aplikacja z ekranu początkowego ma osobne dane. Dlatego schowek. Jeśli wagi nie ma w Zdrowiu, pole zostanie puste i FATFCK je zignoruje.</p>
 
+      <h2 class="section">Przypomnienia</h2>
       <div class="card prose">
-        <h2>Przypomnienia (ochrzan)</h2>
-        <p>Safari nie umie lokalnych powiadomień o godzinie. Robią to Automatyzacje w Skrótach.</p>
         <p>Dla każdej pory: Automatyzacja → <b>Pora dnia</b> → godzina → <b>Codziennie</b> → <b>Uruchom natychmiast</b>, akcje:</p>
         <ol>
           <li><i>Pobierz zawartość URL</i>: adres z listy niżej.</li>
@@ -102,39 +132,60 @@
           <li><i>Pobierz element z listy</i>: <b>Losowy element</b>.</li>
           <li><i>Pokaż powiadomienie</i>: element z listy, tytuł <b>FATFCK</b>.</li>
         </ol>
-        <ul class="urls" id="roast-urls"></ul>
-        <p class="hint">Stuknij adres, żeby skopiować.</p>
       </div>
+      <ul class="card group list urls" id="roast-urls"></ul>
+      <p class="footnote">Stuknij adres, żeby skopiować.</p>
     </section>
 
     <!-- USTAWIENIA -->
     <section id="tab-ustawienia" class="tab">
-      <div class="card form">
-        <label>Waga startowa (kg)<input id="set-start" type="number" inputmode="decimal" step="0.1"></label>
-        <label>Cel (kg)<input id="set-goal" type="number" inputmode="decimal" step="0.1"></label>
-        <label>Wzrost (cm)<input id="set-height" type="number" inputmode="numeric"></label>
-        <label>Limit kcal / dzień<input id="set-kcal" type="number" inputmode="numeric"></label>
-        <button id="set-save" class="primary">Zapisz</button>
+      <header class="large-title"><h1>Ustawienia</h1></header>
+
+      <h2 class="section">Cel</h2>
+      <div class="card group form">
+        <label class="row-f"><span>Waga startowa</span><input id="set-start" type="number" inputmode="decimal" step="0.1" placeholder="kg"></label>
+        <label class="row-f"><span>Cel</span><input id="set-goal" type="number" inputmode="decimal" step="0.1" placeholder="kg"></label>
+        <label class="row-f"><span>Wzrost</span><input id="set-height" type="number" inputmode="numeric" placeholder="cm"></label>
+        <label class="row-f"><span>Limit dzienny</span><input id="set-kcal" type="number" inputmode="numeric" placeholder="kcal"></label>
       </div>
-      <div class="card form">
-        <div class="lbl">Kopia danych</div>
-        <p class="hint">Dane siedzą tylko na tym telefonie. Rób kopię co jakiś czas.</p>
-        <button id="exp">Eksportuj kopię</button>
-        <label class="btnlike">Importuj kopię<input id="imp" type="file" accept="application/json,.json" hidden></label>
-        <button id="wipe" class="danger">Usuń wszystko</button>
+      <button id="set-save" class="filled wide">Zapisz</button>
+
+      <h2 class="section">Kopia danych</h2>
+      <div class="card group actions">
+        <button id="exp" class="row-btn">Eksportuj kopię</button>
+        <label class="row-btn">Importuj kopię<input id="imp" type="file" accept="application/json,.json" hidden></label>
       </div>
-      <p class="hint center">FATFCK v<span id="ver"></span></p>
+      <p class="footnote">Dane są tylko na tym telefonie. Rób kopię co jakiś czas.</p>
+
+      <div class="card group actions">
+        <button id="wipe" class="row-btn destructive">Usuń wszystkie dane</button>
+      </div>
+      <p class="footnote center">FATFCK v<span id="ver"></span></p>
     </section>
   </main>
 
   <nav class="tabs">
-    <button data-t="dzis" class="on">Dziś</button>
-    <button data-t="waga">Waga</button>
-    <button data-t="skroty">Skróty</button>
-    <button data-t="ustawienia">Ustawienia</button>
+    <button data-t="dzis" class="on">
+      <svg viewBox="0 0 24 24"><path d="M12 3c.6 3.2 4.5 5.4 4.5 9.6A4.5 4.5 0 0 1 12 17a4.5 4.5 0 0 1-4.5-4.4c0-1.8.9-3 1.8-3.9.2 1.3.9 2.1 1.7 2.4C10.7 8.6 11.3 5.6 12 3Z M6 15.5A6 6 0 0 0 12 21a6 6 0 0 0 6-5.5"/></svg>
+      <span>Dziś</span>
+    </button>
+    <button data-t="waga">
+      <svg viewBox="0 0 24 24"><path d="M3 17l5-5 4 3 8-8 M15 7h5v5"/></svg>
+      <span>Waga</span>
+    </button>
+    <button data-t="skroty">
+      <svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>
+      <span>Skróty</span>
+    </button>
+    <button data-t="ustawienia">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+      <span>Ustawienia</span>
+    </button>
   </nav>
 
   <div id="toast" class="toast"></div>
+  <!-- iOS 18+: przełączenie switcha daje wibrację (haptic). Ukryte, sterowane z JS. -->
+  <label id="haptic" class="haptic" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
   <script src="app.js"></script>
 </body>
 </html>
