@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="FATFCK">
+  <meta name="theme-color" content="#000000">
+  <title>FATFCK</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>FAT<span>FCK</span></h1>
+  </header>
+
+  <main>
+    <!-- DZIŚ -->
+    <section id="tab-dzis" class="tab active">
+      <div id="roast" class="roast"></div>
+
+      <div class="grid">
+        <div class="card stat"><div class="lbl">Teraz</div><div class="val" id="s-now">–</div></div>
+        <div class="card stat"><div class="lbl">Od startu</div><div class="val" id="s-lost">–</div></div>
+        <div class="card stat"><div class="lbl">Do celu</div><div class="val" id="s-togo">–</div></div>
+        <div class="card stat"><div class="lbl">Tempo / tydz.</div><div class="val" id="s-rate">–</div></div>
+      </div>
+
+      <div class="card">
+        <div class="row between"><span class="lbl">Kalorie dziś (Yazio)</span><span id="kcal-txt" class="mono">–</span></div>
+        <div class="bar"><div id="kcal-bar"></div></div>
+        <button id="paste" class="primary wide">WKLEJ Z YAZIO</button>
+        <div class="row gap">
+          <input id="kcal-in" type="number" inputmode="numeric" placeholder="kcal ręcznie">
+          <button id="kcal-save">Zapisz</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="lbl">Ważenie</div>
+        <div class="row gap">
+          <input id="w-in" type="number" inputmode="decimal" step="0.1" placeholder="kg">
+          <button id="w-save" class="primary">WAŻĘ SIĘ</button>
+        </div>
+        <div class="hint" id="w-last"></div>
+      </div>
+
+      <div class="card">
+        <div class="lbl">Postęp</div>
+        <div class="progress"><div id="goal-bar"></div></div>
+        <div class="hint" id="goal-txt"></div>
+      </div>
+    </section>
+
+    <!-- WAGA -->
+    <section id="tab-waga" class="tab">
+      <div class="seg" id="range">
+        <button data-r="30" class="on">30 dni</button>
+        <button data-r="90">90 dni</button>
+        <button data-r="0">Wszystko</button>
+      </div>
+      <div class="card chart-card"><svg id="chart" viewBox="0 0 360 220" preserveAspectRatio="none"></svg></div>
+      <div class="legend"><span class="k-w">waga</span><span class="k-a">średnia 7 dni</span><span class="k-g">cel</span></div>
+      <ul id="hist" class="hist"></ul>
+    </section>
+
+    <!-- SKRÓTY -->
+    <section id="tab-skroty" class="tab">
+      <div class="card prose">
+        <h2>Yazio → FATFCK</h2>
+        <p>Yazio nie ma publicznego API. Dane idą tak: <b>Yazio → Zdrowie (Apple Health) → Skrót → FATFCK</b>.</p>
+        <ol>
+          <li>Yazio → Profil → Ustawienia → Integracje → <b>Zdrowie</b>: włącz zapis kalorii i wagi.</li>
+          <li>Skróty → nowy skrót <b>„FATFCK Sync”</b>:
+            <ul>
+              <li><i>Znajdź próbki zdrowotne</i>: typ <b>Energia dietetyczna</b>, data początkowa <b>jest dzisiaj</b>.</li>
+              <li><i>Oblicz statystykę</i>: <b>Suma</b> (z próbek wyżej). Ustaw zmienną <b>kcal</b>.</li>
+              <li><i>Znajdź próbki zdrowotne</i>: typ <b>Masa ciała</b>, sortuj wg daty początkowej <b>od najnowszych</b>, limit <b>1</b>. Ustaw zmienną <b>waga</b>.</li>
+              <li><i>Tekst</i>: <code class="copy" id="sync-txt">FATFCK kcal=[kcal] w=[waga]</code> (w miejsce nawiasów wstaw zmienne).</li>
+              <li><i>Kopiuj do schowka</i>.</li>
+              <li><i>Pokaż powiadomienie</i>: „Skopiowane. Otwórz FATFCK i wklej, grubasku.”</li>
+            </ul>
+          </li>
+          <li>Automatyzacja → <b>Aplikacja</b> → Yazio → <b>Jest zamknięta</b> → <b>Uruchom natychmiast</b> → uruchom skrót „FATFCK Sync”.</li>
+          <li>W FATFCK na ekranie Dziś stuknij <b>WKLEJ Z YAZIO</b>, potem <b>Wklej</b> w dymku iOS.</li>
+        </ol>
+        <p class="hint">Dlaczego schowek: iOS otwiera linki ze Skrótów w Safari, a aplikacja z ekranu głównego ma osobne dane. Jeśli wagi nie ma w Zdrowiu, pole zostanie puste i FATFCK je zignoruje.</p>
+      </div>
+
+      <div class="card prose">
+        <h2>Przypomnienia (ochrzan)</h2>
+        <p>Safari nie umie lokalnych powiadomień o godzinie. Robią to Automatyzacje w Skrótach.</p>
+        <p>Dla każdej pory: Automatyzacja → <b>Pora dnia</b> → godzina → <b>Codziennie</b> → <b>Uruchom natychmiast</b>, akcje:</p>
+        <ol>
+          <li><i>Pobierz zawartość URL</i>: adres z listy niżej.</li>
+          <li><i>Podziel tekst</i>: wg <b>Nowe wiersze</b>.</li>
+          <li><i>Pobierz element z listy</i>: <b>Losowy element</b>.</li>
+          <li><i>Pokaż powiadomienie</i>: element z listy, tytuł <b>FATFCK</b>.</li>
+        </ol>
+        <ul class="urls" id="roast-urls"></ul>
+        <p class="hint">Stuknij adres, żeby skopiować.</p>
+      </div>
+    </section>
+
+    <!-- USTAWIENIA -->
+    <section id="tab-ustawienia" class="tab">
+      <div class="card form">
+        <label>Waga startowa (kg)<input id="set-start" type="number" inputmode="decimal" step="0.1"></label>
+        <label>Cel (kg)<input id="set-goal" type="number" inputmode="decimal" step="0.1"></label>
+        <label>Wzrost (cm)<input id="set-height" type="number" inputmode="numeric"></label>
+        <label>Limit kcal / dzień<input id="set-kcal" type="number" inputmode="numeric"></label>
+        <button id="set-save" class="primary">Zapisz</button>
+      </div>
+      <div class="card form">
+        <div class="lbl">Kopia danych</div>
+        <p class="hint">Dane siedzą tylko na tym telefonie. Rób kopię co jakiś czas.</p>
+        <button id="exp">Eksportuj kopię</button>
+        <label class="btnlike">Importuj kopię<input id="imp" type="file" accept="application/json,.json" hidden></label>
+        <button id="wipe" class="danger">Usuń wszystko</button>
+      </div>
+      <p class="hint center">FATFCK v<span id="ver"></span></p>
+    </section>
+  </main>
+
+  <nav class="tabs">
+    <button data-t="dzis" class="on">Dziś</button>
+    <button data-t="waga">Waga</button>
+    <button data-t="skroty">Skróty</button>
+    <button data-t="ustawienia">Ustawienia</button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
